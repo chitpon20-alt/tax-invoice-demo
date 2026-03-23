@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tax Invoice Generator Pro v3</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #edf2f8;
+      --card: rgba(255,255,255,0.62);
+      --card-strong: rgba(255,255,255,0.78);
+      --line: rgba(255,255,255,0.72);
+      --line-soft: rgba(15,23,42,0.08);
+      --text: #111827;
+      --muted: #64748b;
+      --muted-2: #94a3b8;
+      --accent: #0f172a;
+      --accent-2: #1e293b;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #b45309;
+      --shadow: 0 22px 64px rgba(15, 23, 42, 0.10);
+      --radius: 28px;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255,255,255,.92), transparent 22%),
+        radial-gradient(circle at 78% 12%, rgba(191,219,254,.75), transparent 20%),
+        radial-gradient(circle at 72% 78%, rgba(196,181,253,.45), transparent 22%),
+        linear-gradient(180deg, #f8fbff 0%, #eef3f9 42%, #e7edf6 100%);
+      background-attachment: fixed;
+      position: relative;
+      overflow-x: hidden;
+    }
+    body::before {
+      content:"";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12)),
+        radial-gradient(circle at 22% 10%, rgba(255,255,255,.80), transparent 24%),
+        radial-gradient(circle at 85% 20%, rgba(255,255,255,.40), transparent 18%);
+      mix-blend-mode: screen;
+      opacity: .85;
+    }
+    body::after {
+      content:"";
+      position: fixed;
+      inset: auto -8% -18% auto;
+      width: 46vw;
+      height: 46vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.72), rgba(255,255,255,0));
+      filter: blur(24px);
+      pointer-events: none;
+      opacity: .8;
+    }
+    .shell { max-width: 1520px; margin: 0 auto; padding: 26px; position: relative; z-index: 1; }
+    .hero { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:18px; }
+    .hero h1 { margin:0; font-size:clamp(30px, 3.7vw, 52px); line-height:.98; letter-spacing:-.03em; font-weight:700; color:#111111; }
+    .hero p { margin:8px 0 0; color:var(--muted); font-size:15px; max-width:780px; line-height:1.6; }
+    .layout { display:flex; flex-direction:column; gap:20px; align-items:stretch; }
+    .panel {
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.74), rgba(255,255,255,.46));
+      backdrop-filter: blur(26px) saturate(140%);
+      -webkit-backdrop-filter: blur(26px) saturate(140%);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .panel::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background: linear-gradient(180deg, rgba(255,255,255,.58), rgba(255,255,255,0) 34%);
+      opacity:.7;
+    }
+    .sidebar {
+      position: static;
+      top: auto;
+      overflow: visible;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: stretch;
+    }
+    .top-cluster {
+      display:grid;
+      grid-template-columns: 1.55fr 0.95fr 1.2fr 0.9fr;
+      gap: 16px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.48));
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      border: 1px solid rgba(255,255,255,.84);
+      border-radius: 30px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.08);
+      align-items: start;
+    }
+    .top-cluster .panel-section {
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      min-height: 0;
+    }
+    .sidebar > .panel-section {
+      padding:18px;
+      margin:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.48));
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 26px;
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.07);
+      min-height: 0;
+    }
+    .panel-section + .panel-section { border-top: none; margin-top: 0; padding-top: 18px; }
+    .panel-section:last-child { padding-bottom:18px; }
+    .top-cluster .panel-section + .panel-section { padding-top: 0; }
+    .top-cluster .panel-section h2,
+    .top-cluster .panel-section h3 { margin-top: 0; }
+    .top-cluster .panel-section:not(:first-child) {
+      padding-left: 16px;
+      border-left: 1px solid rgba(17,24,39,.07);
+    }
+
+    .single-form-grid {
+      display:grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap:12px;
+      margin-top:12px;
+      align-items:start;
+    }
+    .single-form-grid .field { margin:0; }
+    .span-1 { grid-column: span 1; }
+    .span-2 { grid-column: span 2; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: 1 / -1; }
+    .single-submit {
+      display:flex;
+      justify-content:flex-end;
+      margin-top:14px;
+    }
+    .single-submit .btn-secondary {
+      min-width: 260px;
+    }
+    .preview-footer-actions {
+      display:flex;
+      justify-content:center;
+      margin-top:18px;
+    }
+    .preview-footer-actions .btn-success {
+      min-width: 220px;
+    }
+
+    .panel h2 { margin:0 0 8px; font-size:20px; letter-spacing:-.03em; }
+    .panel h3 { margin:0 0 12px; font-size:15px; letter-spacing:-.02em; }
+    .helper { color:var(--muted); font-size:12px; line-height:1.55; margin-top:4px; word-break:break-word; }
+    .helper code { background:rgba(17,24,39,.06); padding:2px 6px; border-radius:8px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+    label { font-size:13px; font-weight:700; color:#374151; }
+    input, textarea, select {
+      width:100%;
+      border:1px solid rgba(255,255,255,.78);
+      background: linear-gradient(180deg, rgba(255,255,255,.94), rgba(255,255,255,.78));
+      border-radius:18px;
+      padding:13px 15px;
+      outline:none;
+      color:var(--text);
+      font:inherit;
+      font-size:16px;
+      transition:.2s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.78), 0 8px 20px rgba(15,23,42,.05);
+    }
+    textarea { min-height:86px; resize:vertical; }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(255,255,255,.92);
+      box-shadow: 0 0 0 4px rgba(10,132,255,.12), inset 0 1px 0 rgba(255,255,255,.84), 0 10px 24px rgba(15,23,42,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(255,255,255,.84));
+    }
+    .upload {
+      border: 1px solid rgba(255,255,255,.70);
+      border-radius: 24px;
+      padding: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.52));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 12px 24px rgba(15,23,42,.04);
+    }
+    input[type="file"] {
+      width: 100%;
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.82);
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.82));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.86), 0 8px 20px rgba(15,23,42,.05);
+      color: var(--muted);
+    }
+    input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      border: 0;
+      border-radius: 14px;
+      padding: 11px 16px 11px 40px;
+      font: inherit;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='7 10 12 15 17 10'/%3E%3Cline x1='12' y1='15' x2='12' y2='3'/%3E%3C/svg%3E")
+        no-repeat 14px center,
+        linear-gradient(180deg, rgba(255,255,255,.98), rgba(241,245,249,.92));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 6px 14px rgba(15,23,42,.07);
+    }
+    input[type="file"]:hover::file-selector-button {
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpolyline points='7 10 12 15 17 10'/%3E%3Cline x1='12' y1='15' x2='12' y2='3'/%3E%3C/svg%3E")
+        no-repeat 14px center,
+        linear-gradient(180deg, rgba(255,255,255,1), rgba(248,250,252,.96));
+    }
+    .logo-preview {
+      display:flex; align-items:center; justify-content:center; min-height:84px; margin-top:10px;
+      border-radius:14px; background:linear-gradient(180deg, rgba(249,250,251,1), rgba(255,255,255,.9));
+      border:1px solid rgba(17,24,39,.06); overflow:hidden;
+    }
+    .logo-preview img { max-height:72px; max-width:100%; object-fit:contain; }
+    .paste-box { min-height:180px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre; font-size:12px; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .mode-switch { display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
+    .mode-chip {
+      border:1px solid rgba(255,255,255,.84);
+      background:linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.64));
+      color:var(--text);
+      border-radius:18px; padding:12px 14px; font:inherit; font-weight:700; cursor:pointer;
+      transition:.2s ease;
+      text-align:center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.84), 0 8px 18px rgba(15,23,42,.05);
+    }
+    .mode-chip.active {
+      background: linear-gradient(180deg, rgba(15,23,42,.96), rgba(30,41,59,.92));
+      color:#fff; border-color:rgba(15,23,42,.96);
+      box-shadow: 0 12px 24px rgba(15,23,42,.16);
+    }
+    .mode-chip { width:100%; min-height:60px; display:flex; align-items:center; justify-content:center; }
+    .mode-caption { margin-top:10px; color:var(--muted); font-size:13px; line-height:1.6; }
+    button {
+      border:0; border-radius:14px; padding:11px 14px; font:inherit; font-weight:700; cursor:pointer;
+      transition:transform .15s ease, opacity .15s ease, box-shadow .2s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    .btn-primary {
+      background:linear-gradient(180deg, rgba(15,23,42,.96), rgba(30,41,59,.92));
+      color:white;
+      box-shadow:0 12px 26px rgba(15,23,42,.18);
+    }
+    .btn-secondary {
+      background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,255,255,.80));
+      color:var(--text);
+      border:1px solid rgba(255,255,255,.84);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.90), 0 8px 18px rgba(15,23,42,.05);
+    }
+    .btn-success {
+      background:linear-gradient(180deg, #22c55e, #16a34a);
+      color:white;
+      box-shadow:0 12px 24px rgba(34,197,94,.20);
+    }
+    .status { margin-top:14px; font-size:13px; line-height:1.6; border-radius:16px; padding:12px 14px; display:none; }
+    .status.error { display:block; background:rgba(220,38,38,.08); color:#991b1b; border:1px solid rgba(220,38,38,.16); }
+    .status.success { display:block; background:rgba(15,157,88,.09); color:#166534; border:1px solid rgba(15,157,88,.18); }
+    .status.warning { display:block; background:rgba(180,83,9,.09); color:#92400e; border:1px solid rgba(180,83,9,.18); }
+    .preview-wrap { padding:22px; width:100%; }
+    .preview-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; padding: 2px 4px 0; }
+    .preview-head h2 { margin:0; font-size:21px; }
+    .counter { color:var(--muted); font-size:14px; }
+    .summary-cards { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+    .summary-card {
+      background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.68));
+      border:1px solid rgba(255,255,255,.84);
+      border-radius:20px; padding:13px 15px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 10px 22px rgba(15,23,42,.04);
+    }
+    .summary-card .k { color:var(--muted); font-size:12px; margin-bottom:6px; }
+    .summary-card .v { font-size:20px; font-weight:700; letter-spacing:-.02em; }
+    .preview-table-wrap {
+      overflow:auto; margin-bottom:18px; background:linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.70)); border:1px solid rgba(255,255,255,.84);
+      border-radius:22px; padding:14px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.82), 0 10px 22px rgba(15,23,42,.04);
+    }
+    .preview-table-wrap h3 { margin:2px 0 10px; font-size:15px; }
+    .preview-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .preview-table th, .preview-table td { border-bottom:1px solid #e5e7eb; padding:8px 8px; text-align:left; vertical-align:top; }
+    .preview-table th { background:#f9fafb; font-size:12px; color:#4b5563; font-weight:700; position:sticky; top:0; z-index:1; }
+    #previewList { display:flex; flex-direction:column; gap:18px; }
+    .invoice-page {
+      width:210mm; min-height:297mm; max-width:100%; margin:0 auto; background:white; border-radius:18px; padding:10mm 10mm 16mm;
+      box-shadow:0 14px 34px rgba(15,23,42,.10); color:#111827; position:relative; overflow:hidden;
+      transform-origin: top center;
+    }
+    .invoice-page::before {
+      content:""; position:absolute; inset:0 0 auto 0; height:5px; background:linear-gradient(90deg, #111827, #4b5563, #9ca3af); opacity:.08;
+    }
+    .invoice-header { display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:22px; align-items:start; padding-bottom:14px; border-bottom:1px solid #e5e7eb; }
+    .brand-block { display:flex; gap:14px; align-items:flex-start; min-width:0; }
+    .brand-logo-box {
+      width:98px; height:98px; border-radius:20px; border:1px solid #e5e7eb; display:flex; align-items:center; justify-content:center;
+      background:#fafafa; overflow:hidden; flex-shrink:0;
+    }
+    .brand-logo-box img { max-width:88%; max-height:88%; object-fit:contain; }
+    .brand-logo-placeholder { color:#9ca3af; font-size:12px; text-align:center; padding:6px; }
+    .company-details { min-width:0; flex:1; }
+    .company-name { font-size:13px; font-weight:700; letter-spacing:-0.01em; line-height:1.5; margin:2px 0 6px; white-space:normal; overflow:visible; text-overflow:clip; }
+    .company-meta, .customer-meta { font-size:13px; line-height:1.65; color:#374151; white-space:pre-line; }
+    .company-meta .meta-label { color:#6b7280; }
+    .company-meta .meta-stack { display:block; }
+    .document-box { border:1px solid #e5e7eb; border-radius:18px; padding:14px 16px; background:#fafafa; }
+    .document-title { margin:0 0 12px; font-size:17px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; font-size:13px; align-items:start; }
+    .mini-grid .label { color:#6b7280; display:block; margin-bottom:4px; font-size:11px; }
+    .mini-grid .value { color:#111827; font-weight:600; word-break:break-word; font-size:13px; }
+    .section-title { margin:16px 0 8px; font-size:14px; font-weight:700; color:#111827; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    th, td { border-bottom:1px solid #e5e7eb; padding:10px 8px; text-align:left; vertical-align:top; }
+    th { background:#f9fafb; font-size:12px; color:#4b5563; font-weight:700; }
+    td.num, th.num { text-align:right; }
+    .totals {
+      margin-left:auto; margin-top:16px; width:min(380px,100%); border:1px solid #e5e7eb; border-radius:18px; overflow:hidden;
+    }
+    .total-row { display:grid; grid-template-columns:1fr 160px; gap:10px; padding:11px 14px; border-bottom:1px solid #e5e7eb; font-size:13.5px; }
+    .total-row:last-child { border-bottom:0; }
+    .total-row strong { font-size:15px; }
+    .total-row .value { text-align:right; font-weight:700; }
+    .footer-note {
+      margin-top:22px; padding-top:16px; border-top:1px solid #e5e7eb; display:flex; justify-content:flex-end; align-items:end;
+    }
+    .signature { width:240px; text-align:center; font-size:13px; color:#374151; }
+    .signature-line { border-top:1px solid #9ca3af; margin-top:46px; padding-top:8px; }
+    .quote-terms {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+      width: 100%;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #6b7280;
+      white-space: normal;
+      clear: both;
+    }
+    .quote-terms .t { font-weight: 700; color: #374151; margin-bottom: 6px; }
+    .quote-terms .b { margin-bottom: 10px; }
+    .quote-terms ul { margin: 6px 0 0 18px; padding: 0; }
+    .quote-terms li { margin: 0 0 4px 0; }
+    .empty-state { display:grid; place-items:center; min-height:72vh; text-align:center; color:var(--muted); padding:28px; }
+    .empty-state .bubble {
+      max-width:640px; padding:38px; border-radius:30px; background:linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.70));
+      border:1px solid rgba(255,255,255,.86); box-shadow:var(--shadow);
+    }
+    .pill-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .pill {
+      border:1px solid rgba(17,24,39,.08); background:rgba(255,255,255,.84); color:#374151; border-radius:999px;
+      padding:7px 10px; font-size:12px;
+    }
+    .muted { color:var(--muted); }
+    .hidden { display:none !important; }
+
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+      .invoice-header { grid-template-columns: 1fr; gap:18px; }
+      .sidebar { position: relative; top: 0; padding: 0; }
+      .invoice-page { width: 100%; min-height: auto; }
+      .summary-cards { grid-template-columns:repeat(2, minmax(0,1fr)); }
+      .actions, .mode-switch { grid-template-columns:1fr; }
+    }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    .print-root { padding: 0; background: white; }
+    .print-root #previewList { display:flex; flex-direction:column; gap:0; }
+    .print-root .invoice-page { width:210mm; min-height:297mm; box-shadow:none; border-radius:0; margin:0 auto 0; padding:10mm; page-break-after:always; break-after:page; }
+    .print-root .invoice-page:last-child { page-break-after:auto; break-after:auto; }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #previewList, #previewList * {
+        visibility: visible;
+      }
+      .hero, .sidebar, .preview-head, .summary-cards, .preview-table-wrap, .status, .empty-state { display:none !important; }
+      .shell, .layout, .preview-wrap, .panel {
+        display:block !important;
+        width:auto !important;
+        max-width:none !important;
+        margin:0 !important;
+        padding:0 !important;
+        box-shadow:none !important;
+        background:transparent !important;
+        border:none !important;
+      }
+      #previewList {
+        display:block !important;
+        gap:0 !important;
+      }
+      .invoice-page {
+        visibility: visible !important;
+        width: 210mm !important;
+        min-height: 297mm !important;
+        margin: 0 auto !important;
+        padding: 10mm !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: white !important;
+        overflow: visible !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .invoice-page::before { display:none !important; }
+      .invoice-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .invoice-header {
+        grid-template-columns: minmax(0, 1fr) 76mm !important;
+        gap: 8mm !important;
+        align-items: start !important;
+      }
+      .brand-block {
+        gap: 4mm !important;
+      }
+      .brand-logo-box {
+        width: 24mm !important;
+        height: 24mm !important;
+        border-radius: 5mm !important;
+      }
+      .company-name {
+        font-size: 13px !important;
+        line-height: 1.35 !important;
+      }
+      .company-meta, .customer-meta, table, .total-row {
+        font-size: 12px !important;
+      }
+      .document-box {
+        padding: 5mm !important;
+        border-radius: 6mm !important;
+      }
+      .document-title {
+        font-size: 17px !important;
+        line-height: 1.2 !important;
+      }
+      .mini-grid {
+        gap: 4mm 6mm !important;
+      }
+      .footer-note {
+        grid-template-columns: 1fr 60mm !important;
+      }
+    }
+
+    .toggle-group { display:flex; gap:12px; margin:8px 0 2px; flex-wrap:wrap; }
+    .toggle-option { display:flex; align-items:center; gap:8px; padding:12px 16px; border:1px solid #d1d5db; border-radius:999px; background:#fff; cursor:pointer; font-weight:700; color:#374151; white-space:nowrap; }
+    .toggle-option input { margin:0; }
+
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+
+@media (max-width: 900px) {
+      .shell {
+        padding: 12px;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      }
+      .hero {
+        margin-bottom: 12px;
+      }
+      .hero h1 {
+        font-size: 28px;
+        line-height: 1.02;
+      }
+      .hero p {
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .top-cluster {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+      }
+      .top-cluster .panel-section:not(:first-child) {
+        padding-left: 0;
+        border-left: none;
+        border-top: 1px solid rgba(17,24,39,.07);
+        padding-top: 14px;
+      }
+      .sidebar,
+      .layout {
+        gap: 14px;
+      }
+      .panel-section,
+      .sidebar > .panel-section,
+      .top-cluster .panel-section {
+        padding: 14px;
+        border-radius: 18px;
+      }
+      .grid-2,
+      .actions,
+      .summary-cards,
+      .invoice-header,
+      .mini-grid,
+      .single-form-grid,
+      .mode-switch {
+        grid-template-columns: 1fr !important;
+      }
+      .field {
+        margin-bottom: 10px;
+        gap: 7px;
+      }
+      .field.span-1, .field.span-2, .field.span-3, .field.span-4, .field.span-8 {
+        grid-column: 1 / -1 !important;
+      }
+      input, textarea, select, button {
+        font-size: 16px !important;
+      }
+      textarea {
+        min-height: 110px;
+      }
+      .toggle-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .toggle-option {
+        justify-content: center;
+        padding: 14px 10px;
+        min-height: 54px;
+      }
+      .single-submit,
+      .preview-footer-actions {
+        justify-content: stretch;
+      }
+      .single-submit .btn-secondary,
+      .preview-footer-actions .btn-success,
+      .actions button {
+        width: 100%;
+        min-width: 0;
+      }
+      .actions {
+        gap: 10px;
+      }
+      .preview-wrap {
+        padding: 14px;
+        overflow: visible;
+      }
+      .preview-table-wrap {
+        padding: 10px;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #previewList {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .invoice-page {
+        width: 100%;
+        min-width: 0;
+        padding: 16px;
+        border-radius: 14px;
+      }
+      .brand-block {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .brand-logo-box {
+        width: 78px;
+        height: 78px;
+      }
+      .document-box {
+        padding: 12px;
+      }
+      .document-title {
+        font-size: 20px;
+        line-height: 1.25;
+      }
+      .company-name {
+        font-size: 20px !important;
+        line-height: 1.25 !important;
+      }
+      .company-meta, .customer-meta, table, .total-row {
+        font-size: 13px !important;
+      }
+      .totals {
+        width: 100%;
+      }
+      .quote-terms {
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      
+      
+      
+      
+      
+    }
+
+
+    .hero {
+      position: relative;
+      padding: 8px 4px 4px;
+    }
+    .hero::after {
+      content:"";
+      position:absolute;
+      right: 0;
+      top: -14px;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.88), rgba(255,255,255,0));
+      filter: blur(18px);
+      pointer-events:none;
+      opacity:.8;
+    }
+    .top-cluster,
+    .sidebar > .panel-section,
+    .summary-card,
+    .preview-table-wrap,
+    .upload {
+      position: relative;
+      overflow: hidden;
+    }
+    .top-cluster::before,
+    .sidebar > .panel-section::before,
+    .summary-card::before,
+    .preview-table-wrap::before,
+    .upload::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background: linear-gradient(180deg, rgba(255,255,255,.58), rgba(255,255,255,0) 34%);
+      opacity:.74;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="hero">
+      <div>
+        <h1>Tax Invoice<br>Generator Pro</h1>
+        <p>รองรับทั้งการวางข้อมูล และอัปโหลดไฟล์ Excel ตามฟอร์มที่คุณแนบไว้ ระบบจะตรวจข้อมูล จัดกลุ่มตามเลขที่ INV สร้างหลายใบพร้อมพรีวิว และค่อยกดบันทึกเป็น PDF ได้ในรอบเดียว</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="panel sidebar">
+        <div class="top-cluster">
+        <div class="panel-section">
+          <h2>ข้อมูลผู้ออกใบกำกับภาษี</h2>
+          <div class="helper" id="pasteHelperText">ข้อมูลส่วนนี้ถูกล็อคไว้ตามที่กำหนด แก้ไขไม่ได้จากหน้าเว็บ</div>
+          <div class="field">
+            <label for="companyName">ชื่อบริษัท / ร้านค้า</label>
+            <input id="companyName" placeholder="เช่น บริษัท ตัวอย่าง จำกัด" readonly />
+          </div>
+          <div class="field">
+            <label for="companyTaxId">เลขประจำตัวผู้เสียภาษี</label>
+            <input id="companyTaxId" placeholder="0-0000-00000-00-0" readonly />
+          </div>
+          <div class="field">
+            <label for="companyAddress">ที่อยู่ผู้ออกใบกำกับภาษี</label>
+            <textarea id="companyAddress" placeholder="กรอกที่อยู่บริษัท" readonly></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="companyPhone">เบอร์โทรศัพท์</label>
+              <input id="companyPhone" placeholder="02-xxx-xxxx" readonly />
+            </div>
+            <div class="field">
+              <label for="companyEmail">อีเมล</label>
+              <input id="companyEmail" placeholder="hello@company.com" readonly />
+            </div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <h3>โลโก้บริษัท</h3>
+          <div class="upload">
+            <input id="logoInput" type="file" accept="image/*" />
+            <div class="logo-preview" id="logoPreview"><span class="muted">ยังไม่ได้เลือกรูปโลโก้</span></div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <h3>อัปโหลดไฟล์ Excel</h3>
+          <div class="upload">
+            <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" />
+            <div class="helper">
+              รองรับไฟล์ <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code><br>
+              ฟอร์ม Excel ที่รองรับโดยตรง:
+              <div class="pill-row">
+                <span class="pill">เลขที่ INV</span>
+                <span class="pill">วันที่ขาย</span>
+                <span class="pill">ชื่อลูกค้า</span>
+                <span class="pill">ที่อยู่</span>
+                <span class="pill">เบอร์โทรศัพท์</span>
+                <span class="pill">เลขผู้เสียภาษี</span>
+                <span class="pill">ชื่อสินค้า</span>
+                <span class="pill">ราคารวม VAT</span>
+                <span class="pill">ราคาก่อน VAT</span>
+                <span class="pill">VAT</span>
+                <span class="pill">WHT</span>
+                <span class="pill">Total</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel-section">
+          <h3>ประเภทเอกสาร</h3>
+          <div class="mode-switch">
+            <button class="mode-chip active" id="invoiceModeBtn" type="button">ใบกำกับภาษี</button>
+            <button class="mode-chip" id="quoteModeBtn" type="button">ใบเสนอราคา</button>
+            <button class="mode-chip" id="billingModeBtn" type="button">ใบวางบิล</button>
+          </div>
+          <div class="mode-caption" id="modeCaption">กำลังใช้งานโหมดใบกำกับภาษี การสร้างพรีวิวและ PDF จะออกเป็นใบกำกับภาษี</div>
+        </div>
+        </div>
+<div class="panel-section">
+          <h3>กรอกข้อมูลลูกค้าทีละใบ</h3>
+          <div class="helper">ใช้สำหรับออกเอกสารแบบทีละใบ โดยระบบจะนำข้อมูลไปสร้างเป็น 1 รายการอัตโนมัติ</div>
+
+          <div class="single-form-grid">
+            <div class="field span-2">
+              <label for="singleInv">เลขที่ INV</label>
+              <input id="singleInv" placeholder="เช่น ODR00035447" />
+            </div>
+            <div class="field span-2">
+              <label for="singleSaleDate">วันที่ขาย</label>
+              <input id="singleSaleDate" placeholder="เช่น 21/03/2026" />
+            </div>
+            <div class="field span-2">
+              <label for="singleCustomerName">ชื่อลูกค้า</label>
+              <input id="singleCustomerName" placeholder="ชื่อลูกค้า / บริษัท" />
+            </div>
+            <div class="field span-2">
+              <label for="singleCustomerTaxId">เลขผู้เสียภาษีลูกค้า</label>
+              <input id="singleCustomerTaxId" placeholder="ถ้าไม่มีให้เว้นว่างได้" />
+            </div>
+
+            <div class="field span-4">
+              <label for="singleCustomerAddressPhone">ที่อยู่ / เบอร์โทรศัพท์</label>
+              <textarea id="singleCustomerAddressPhone" placeholder="กรอกที่อยู่ลูกค้า และเบอร์โทรศัพท์"></textarea>
+            </div>
+            <div class="field span-4">
+              <label for="singleItemName">ชื่อสินค้า / รายการ</label>
+              <input id="singleItemName" placeholder="เช่น คอนเทนต์สำหรับธุรกิจ (Mini Package)" />
+            </div>
+
+            <div class="field span-2">
+              <label for="singleGrossTotal">ยอดรวม</label>
+              <input id="singleGrossTotal" inputmode="decimal" placeholder="กรอกราคารวม VAT เช่น 4490.00" />
+            </div>
+            <div class="field span-2">
+              <label>หัก ณ ที่จ่าย WHT</label>
+              <div class="toggle-group">
+                <label class="toggle-option"><input type="radio" name="singleWhtMode" id="singleWhtNo" value="no" checked /> ไม่มี</label>
+                <label class="toggle-option"><input type="radio" name="singleWhtMode" id="singleWhtYes" value="yes" /> มี</label>
+              </div>
+            </div>
+            <div class="field span-1">
+              <label for="singlePreVat">ราคาก่อน VAT</label>
+              <input id="singlePreVat" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <div class="field span-1">
+              <label for="singleVat">VAT</label>
+              <input id="singleVat" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <div class="field span-1">
+              <label for="singleWht">WHT</label>
+              <input id="singleWht" inputmode="decimal" placeholder="0.00" />
+            </div>
+            <div class="field span-1">
+              <label for="singleTotal">Total</label>
+              <input id="singleTotal" inputmode="decimal" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div class="single-submit">
+            <button class="btn-secondary" id="fillSingleBtn" type="button">นำข้อมูลนี้ไปสร้างเอกสาร 1 ใบ</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3 id="pasteSectionTitle">หรือวางข้อมูลรายการเอง</h3>
+          <div class="helper">
+            รองรับการวางข้อมูลแบบยืดหยุ่น ระบบจะพยายามคัดคอลัมน์ว่างและข้อมูลที่ไม่เกี่ยวข้องออกให้อัตโนมัติ<br>
+            ให้นำข้อมูลตามลำดับฟอร์มนี้มาใช้ตรง ๆ และคัดออกเฉพาะช่องว่าง: เลขที่ INV | วันที่ขาย | ชื่อลูกค้า | ที่อยู่ | เบอร์โทรศัพท์ | เลขผู้เสียภาษี | ชื่อสินค้า | ราคารวม VAT | ราคาก่อน VAT | VAT | WHT | Total
+
+          </div>
+          <div class="field" style="margin-top:10px;">
+            <textarea id="pasteData" class="paste-box" placeholder="คัดลอกข้อมูลจาก Excel แล้ววางที่นี่"></textarea>
+          </div>
+          <div class="actions">
+            <button class="btn-primary" id="generateBtn">ตรวจข้อมูลและสร้างพรีวิว</button>
+            <button class="btn-secondary" id="sampleBtn" type="button">ใส่ข้อมูลตัวอย่าง</button>
+            <button class="btn-secondary" id="clearBtn" type="button">ล้างข้อมูล</button>
+            
+          </div>
+          <div id="statusBox" class="status"></div>
+        </div>
+      </aside>
+
+      <section class="panel preview-wrap">
+        <div class="preview-head">
+          <div>
+            <h2>พรีวิวเอกสาร</h2>
+            <div class="counter" id="invoiceCounter">ยังไม่มีข้อมูล</div>
+          </div>
+        </div>
+
+        <div class="summary-cards">
+          <div class="summary-card"><div class="k">จำนวนรายการ</div><div class="v" id="sumRows">0</div></div>
+          <div class="summary-card"><div class="k">จำนวนใบกำกับภาษี</div><div class="v" id="sumInvoices">0</div></div>
+          <div class="summary-card"><div class="k">รวมก่อน VAT</div><div class="v" id="sumPreVat">0.00</div></div>
+          <div class="summary-card"><div class="k">ยอดรวมสุทธิ</div><div class="v" id="sumGrand">0.00</div></div>
+        </div>
+
+        <div id="rowsPreviewWrap" class="preview-table-wrap hidden">
+          <h3>พรีวิวข้อมูลก่อนสร้างเอกสาร</h3>
+          <div class="helper" style="margin-bottom:10px;">เช็กข้อมูลด้านล่างก่อน หากถูกต้องแล้วระบบจะสร้างใบกำกับภาษีหลายใบให้อัตโนมัติ</div>
+          <div style="max-height:340px; overflow:auto;">
+            <table class="preview-table">
+              <thead>
+                <tr>
+                  <th>INV</th>
+                  <th>วันที่ขาย</th>
+                  <th>ชื่อลูกค้า</th>
+                  <th>ที่อยู่ / โทร</th>
+                  <th>เลขผู้เสียภาษี</th>
+                  <th>สินค้า</th>
+                  <th class="num">ก่อน VAT</th>
+                  <th class="num">VAT</th>
+                  <th class="num">WHT</th>
+                  <th class="num">Total</th>
+                </tr>
+              </thead>
+              <tbody id="rowsPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="previewList">
+          <div class="empty-state">
+            <div class="bubble">
+              <h2 style="margin-top:0; color:#111827;">พร้อมใช้งาน</h2>
+              <p>กรอกข้อมูลบริษัท ใส่โลโก้ แล้วอัปโหลด Excel หรือวางข้อมูล จากนั้นกด ตรวจข้อมูลและสร้างพรีวิว เพื่อดูหลายใบก่อนดาวน์โหลด PDF</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-footer-actions">
+          <button class="btn-success" id="pdfBtn" type="button">ดาวน์โหลด PDF</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const EXPECTED_COLUMNS = [
+      'เลขที่ INV', 'วันที่ขาย', 'ชื่อลูกค้า', 'ที่อยู่', 'เบอร์โทรศัพท์', 'เลขผู้เสียภาษี',
+      'ชื่อสินค้า', 'ราคารวม VAT', 'ราคาก่อน VAT', 'VAT', 'WHT', 'Total'
+    ];
+
+    const ATTACHED_EXCEL_HEADERS = ['INV', 'วันที่ขาย', 'Facebook User', 'Cop name', 'Address', 'Tel', 'เลขผู้เสียภาษี', 'Package', 'Price', 'คอลัมน์3', 'Vat', 'WHT', 'Total'];
+
+    const els = {
+      companyName: document.getElementById('companyName'),
+      companyTaxId: document.getElementById('companyTaxId'),
+      companyAddress: document.getElementById('companyAddress'),
+      companyPhone: document.getElementById('companyPhone'),
+      companyEmail: document.getElementById('companyEmail'),
+      logoInput: document.getElementById('logoInput'),
+      logoPreview: document.getElementById('logoPreview'),
+      excelInput: document.getElementById('excelInput'),
+      singleInv: document.getElementById('singleInv'),
+      singleSaleDate: document.getElementById('singleSaleDate'),
+      singleCustomerName: document.getElementById('singleCustomerName'),
+      singleCustomerAddressPhone: document.getElementById('singleCustomerAddressPhone'),
+      singleCustomerTaxId: document.getElementById('singleCustomerTaxId'),
+      singleItemName: document.getElementById('singleItemName'),
+      singleGrossTotal: document.getElementById('singleGrossTotal'),
+      singleWhtNo: document.getElementById('singleWhtNo'),
+      singleWhtYes: document.getElementById('singleWhtYes'),
+      singlePreVat: document.getElementById('singlePreVat'),
+      singleVat: document.getElementById('singleVat'),
+      singleWht: document.getElementById('singleWht'),
+      singleTotal: document.getElementById('singleTotal'),
+      invoiceModeBtn: document.getElementById('invoiceModeBtn'),
+      quoteModeBtn: document.getElementById('quoteModeBtn'),
+      billingModeBtn: document.getElementById('billingModeBtn'),
+      modeCaption: document.getElementById('modeCaption'),
+      pasteData: document.getElementById('pasteData'),
+      generateBtn: document.getElementById('generateBtn'),
+      fillSingleBtn: document.getElementById('fillSingleBtn'),
+      sampleBtn: document.getElementById('sampleBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      pdfBtn: document.getElementById('pdfBtn'),
+      previewList: document.getElementById('previewList'),
+      statusBox: document.getElementById('statusBox'),
+      invoiceCounter: document.getElementById('invoiceCounter'),
+      rowsPreviewWrap: document.getElementById('rowsPreviewWrap'),
+      rowsPreviewBody: document.getElementById('rowsPreviewBody'),
+      sumRows: document.getElementById('sumRows'),
+      sumInvoices: document.getElementById('sumInvoices'),
+      sumPreVat: document.getElementById('sumPreVat'),
+      sumGrand: document.getElementById('sumGrand'),
+      pasteSectionTitle: document.getElementById('pasteSectionTitle'),
+      pasteHelperText: document.getElementById('pasteHelperText')
+    };
+
+    let logoDataUrl = '';
+    let importedRows = [];
+    let currentDocumentMode = 'invoice';
+    const LOCKED_ISSUER = {
+      companyName: 'บริษัท เศรษฐ์ศิริ เมเนจเม้นท์ จำกัด',
+      companyTaxId: '0215564004017',
+      companyAddress: '10/2 ซอยอุดมสุข ถนน วัดโขดหิน-เขาไผ่\nตำบล เนินพระ อำเภอ เมืองระยอง\nจังหวัด ระยอง 21150',
+      companyPhone: '095-616-9004',
+      companyEmail: 'setsirimanagement@gmail.com'
+    };
+
+    function applyLockedIssuer() {
+      els.companyName.value = LOCKED_ISSUER.companyName;
+      els.companyTaxId.value = LOCKED_ISSUER.companyTaxId;
+      els.companyAddress.value = LOCKED_ISSUER.companyAddress;
+      els.companyPhone.value = LOCKED_ISSUER.companyPhone;
+      els.companyEmail.value = LOCKED_ISSUER.companyEmail;
+    }
+
+
+    const sampleRows = [
+      ['INV-2026-001','21/03/2026','บริษัท ดีไซน์ดี จำกัด','99/9 ถนนสุขุมวิท กรุงเทพฯ 10110','081-234-5678','0105559999999','ออกแบบกราฟิกแพ็กเกจ A','10,700.00','10,000.00','700.00','300.00','10,400.00'],
+      ['INV-2026-001','21/03/2026','บริษัท ดีไซน์ดี จำกัด','99/9 ถนนสุขุมวิท กรุงเทพฯ 10110','081-234-5678','0105559999999','ค่าดูแลคอนเทนต์รายเดือน','5,350.00','5,000.00','350.00','150.00','5,200.00'],
+      ['INV-2026-002','22/03/2026','คุณกานต์','123/45 หมู่ 8 ระยอง','089-000-1111','1234567890123','ค่าที่ปรึกษาการตลาด','8,560.00','8,000.00','560.00','0.00','8,560.00']
+    ].map(r => r.join('\t')).join('\n');
+
+    const sampleRowsWht = [
+      ['WH-2026-001','23/03/2569','บริษัท เอเอ ครีเอทีฟ จำกัด','88/8 ถนนรัชดาภิเษก เขตดินแดง กรุงเทพฯ 10400','0105567001234','ค่าโฆษณาออนไลน์','2,990.00','2,990.00','0.00','89.70','2,900.30'],
+      ['WH-2026-002','25/03/2569','บริษัท บีบี มีเดีย จำกัด','159/2 ถนนสุขุมวิท เขตวัฒนา กรุงเทพฯ 10110','0105568123456','ค่าบริการสื่อโฆษณา','15,000.00','15,000.00','0.00','450.00','14,550.00']
+    ].map(r => r.join('\t')).join('\n');
+
+    function showStatus(message, type = 'error') {
+      els.statusBox.className = `status ${type}`;
+      els.statusBox.textContent = message;
+    }
+
+    function clearStatus() {
+      els.statusBox.className = 'status';
+      els.statusBox.textContent = '';
+    }
+
+    function formatNumber(value) {
+      const num = Number(String(value).replace(/,/g, '').trim() || 0);
+      return new Intl.NumberFormat('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+    }
+
+    function parseNumber(value) {
+      const cleaned = String(value ?? '').replace(/,/g, '').trim();
+      return cleaned === '' || cleaned === '-' ? 0 : Number(cleaned);
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function normalizeHeader(value) {
+      return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function formatThaiDate(value) {
+      if (!value && value !== 0) return '';
+      if (value instanceof Date && !isNaN(value)) {
+        const d = value;
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      const str = String(value).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        const [yyyy, mm, dd] = str.slice(0,10).split('-');
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      return str;
+    }
+
+    function joinAddressPhone(address, tel) {
+      const a = String(address || '').trim();
+      const t = String(tel || '').trim();
+      if (a && t) return `${a} โทร ${t}`;
+      return a || t || '-';
+    }
+
+    function buildSingleRowFromForm() {
+      const row = {
+        inv: els.singleInv.value.trim(),
+        saleDate: formatThaiDate(els.singleSaleDate.value.trim()),
+        customerName: els.singleCustomerName.value.trim(),
+        customerAddressPhone: els.singleCustomerAddressPhone.value.trim(),
+        customerTaxId: els.singleCustomerTaxId.value.trim(),
+        itemName: els.singleItemName.value.trim(),
+        preVat: parseNumber(els.singlePreVat.value),
+        vat: parseNumber(els.singleVat.value),
+        wht: parseNumber(els.singleWht.value),
+        total: parseNumber(els.singleTotal.value)
+      };
+      validateRows([row]);
+      return row;
+    }
+
+    function hasSingleWht() {
+      return !!els.singleWhtYes.checked;
+    }
+
+    function computeSingleWhtFromPreVat() {
+      const preVat = parseNumber(els.singlePreVat.value);
+      if (!hasSingleWht()) return 0;
+      const wht = preVat * 0.03;
+      return Number.isFinite(wht) ? wht : 0;
+    }
+
+    function syncSingleWhtMode() {
+      if (hasSingleWht()) {
+        const wht = computeSingleWhtFromPreVat();
+        els.singleWht.value = wht ? wht.toFixed(2) : '0.00';
+      } else {
+        els.singleWht.value = '0.00';
+      }
+      autofillSingleTotal();
+    }
+
+    function autofillSingleTotal() {
+      const preVat = parseNumber(els.singlePreVat.value);
+      const vat = parseNumber(els.singleVat.value);
+      if (hasSingleWht()) {
+        const wht = computeSingleWhtFromPreVat();
+        els.singleWht.value = wht ? wht.toFixed(2) : '0.00';
+      }
+      const wht = parseNumber(els.singleWht.value);
+      const total = preVat + vat - wht;
+      if (Number.isFinite(total)) {
+        els.singleTotal.value = total ? total.toFixed(2) : '0.00';
+      }
+    }
+
+    function autofillFromSingleGross() {
+      const gross = parseNumber(els.singleGrossTotal.value);
+      if (!Number.isFinite(gross) || gross <= 0) {
+        els.singlePreVat.value = '0.00';
+        els.singleVat.value = '0.00';
+        syncSingleWhtMode();
+        return;
+      }
+      const preVat = gross / 1.07;
+      const vat = gross - preVat;
+      els.singlePreVat.value = preVat.toFixed(2);
+      els.singleVat.value = vat.toFixed(2);
+      syncSingleWhtMode();
+    }
+
+    function readStorage() {
+      const saved = localStorage.getItem('taxInvoiceAppStateV2');
+      if (!saved) return;
+      try {
+        const data = JSON.parse(saved);
+        applyLockedIssuer();
+        els.pasteData.value = data.pasteData || '';
+        logoDataUrl = data.logoDataUrl || '';
+        if (data.currentDocumentMode === 'quote' || data.currentDocumentMode === 'invoice' || data.currentDocumentMode === 'billing') {
+          currentDocumentMode = data.currentDocumentMode;
+        }
+        renderLogoPreview();
+      } catch (e) {}
+    }
+
+    function saveStorage() {
+      localStorage.setItem('taxInvoiceAppStateV2', JSON.stringify({
+        pasteData: els.pasteData.value,
+        logoDataUrl,
+        currentDocumentMode
+      }));
+    }
+
+    function renderLogoPreview() {
+      if (logoDataUrl) {
+        els.logoPreview.innerHTML = `<img src="${logoDataUrl}" alt="โลโก้บริษัท">`;
+      } else {
+        els.logoPreview.innerHTML = '<span class="muted">ยังไม่ได้เลือกรูปโลโก้</span>';
+      }
+    }
+
+    function isLikelyDate(value) {
+      const s = String(value || '').trim();
+      return /^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}$/.test(s) || /^\d{4}-\d{2}-\d{2}$/.test(s);
+    }
+
+    function isLikelyPhone(value) {
+      const s = String(value || '').trim().replace(/\s+/g, '');
+      return /^(?:\+?\d[\d\-]{7,})$/.test(s) && s.replace(/\D/g, '').length >= 8 && s.replace(/\D/g, '').length <= 12;
+    }
+
+    function isLikelyTaxId(value) {
+      const digits = String(value || '').replace(/\D/g, '');
+      return digits.length >= 10 && digits.length <= 13;
+    }
+
+    function isNumericLike(value) {
+      const s = String(value ?? '').trim().replace(/,/g, '');
+      return s !== '' && s !== '-' && !isNaN(Number(s));
+    }
+
+    function pickFinancialColumns(tokens) {
+      const numericIdx = [];
+      tokens.forEach((token, idx) => {
+        if (isNumericLike(token)) numericIdx.push(idx);
+      });
+      if (numericIdx.length < 2) return null;
+
+      const tolerance = 1.2;
+      const pick5 = numericIdx.slice(-5);
+      const vals5 = pick5.map(i => parseNumber(tokens[i]));
+      if (pick5.length === 5) {
+        const [gross, preVat, vat, wht, total] = vals5;
+        if (Math.abs((preVat + vat) - gross) <= tolerance && Math.abs((gross - wht) - total) <= tolerance) {
+          return { gross, preVat, vat, wht, total, firstFinancialIndex: pick5[0] };
+        }
+      }
+
+      const pick4 = numericIdx.slice(-4);
+      const vals4 = pick4.map(i => parseNumber(tokens[i]));
+      if (pick4.length === 4) {
+        // รูปแบบ: ราคาก่อน VAT | VAT | WHT | Total
+        if (Math.abs((vals4[0] + vals4[1] - vals4[2]) - vals4[3]) <= tolerance) {
+          const [preVat, vat, wht, total] = vals4;
+          return { gross: preVat + vat, preVat, vat, wht, total, firstFinancialIndex: pick4[0] };
+        }
+        // รูปแบบ: ราคารวม VAT | ราคาก่อน VAT | VAT | Total
+        if (Math.abs((vals4[1] + vals4[2]) - vals4[0]) <= tolerance && Math.abs(vals4[0] - vals4[3]) <= tolerance) {
+          const [gross, preVat, vat, total] = vals4;
+          return { gross, preVat, vat, wht: 0, total, firstFinancialIndex: pick4[0] };
+        }
+      }
+
+      const picked = numericIdx.slice(-4);
+      let preVat = 0, vat = 0, wht = 0, total = 0, gross = 0, firstFinancialIndex = picked[0];
+
+      if (picked.length === 4) {
+        [preVat, vat, wht, total] = picked.map(i => parseNumber(tokens[i]));
+        gross = preVat + vat;
+      } else if (picked.length === 3) {
+        [preVat, vat, total] = picked.map(i => parseNumber(tokens[i]));
+        wht = Math.max((preVat + vat) - total, 0);
+        gross = preVat + vat;
+      } else if (picked.length === 2) {
+        [vat, total] = picked.map(i => parseNumber(tokens[i]));
+        preVat = total - vat;
+        wht = 0;
+        gross = total;
+      }
+
+      return { gross, preVat, vat, wht, total, firstFinancialIndex };
+    }
+
+    function parseFlexiblePastedLine(line, index) {
+      const rawCols = (line.includes('	') ? line.split('	') : line.split(',')).map(v => String(v ?? '').trim());
+      const cols = rawCols.filter(v => v !== '');
+      if (!cols.length) return null;
+
+      const ordered = Array.from({ length: 12 }, (_, i) => cols[i] ?? '');
+
+      const inv = ordered[0] || '';
+      const saleDate = formatThaiDate(ordered[1] || '');
+      const customerName = ordered[2] || '';
+      const customerAddress = ordered[3] || '';
+      const customerPhone = ordered[4] || '';
+      const customerAddressPhone = joinAddressPhone(customerAddress, customerPhone);
+      const customerTaxId = ordered[5] || '';
+      const itemName = ordered[6] || '';
+      const gross = parseNumber(ordered[7]);
+      let preVat = parseNumber(ordered[8]);
+      let vat = parseNumber(ordered[9]);
+      let wht = parseNumber(ordered[10]);
+      let total = parseNumber(ordered[11]);
+
+      if ((!preVat || !vat) && gross > 0) {
+        preVat = gross / 1.07;
+        vat = gross - preVat;
+      }
+      if (!total && (gross > 0 || preVat > 0 || vat > 0)) {
+        total = (gross || (preVat + vat)) - wht;
+      }
+
+      return { inv, saleDate, customerName, customerAddressPhone, customerTaxId, itemName, gross, preVat, vat, wht, total };
+    }
+
+    function parsePastedRows(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) throw new Error('กรุณาวางข้อมูลอย่างน้อย 1 แถว');
+
+      const rows = lines
+        .map((line, index) => parseFlexiblePastedLine(line, index))
+        .filter(Boolean)
+        .filter(row => Object.values(row).some(v => String(v ?? '').trim() !== ''));
+
+      validateRows(rows);
+      return rows;
+    }
+
+    function validateRows(rows) {
+      if (!rows.length) throw new Error('ไม่พบข้อมูลที่พร้อมใช้งาน');
+      const badInv = rows.findIndex(r => !r.inv);
+      if (badInv > -1) throw new Error(`แถวที่ ${badInv + 1} ยังไม่มีเลขที่ INV`);
+      const badCustomer = rows.findIndex(r => !r.customerName);
+      if (badCustomer > -1) throw new Error(`แถวที่ ${badCustomer + 1} ยังไม่มีชื่อลูกค้า`);
+      const badItem = rows.findIndex(r => !r.itemName);
+      if (badItem > -1) throw new Error(`แถวที่ ${badItem + 1} ยังไม่มีชื่อสินค้า`);
+    }
+
+    function buildRowsPreview(rows) {
+      els.rowsPreviewBody.innerHTML = rows.map(row => `
+        <tr>
+          <td>${escapeHtml(row.inv)}</td>
+          <td>${escapeHtml(row.saleDate)}</td>
+          <td>${escapeHtml(row.customerName)}</td>
+          <td>${escapeHtml(row.customerAddressPhone)}</td>
+          <td>${escapeHtml(row.customerTaxId || '-')}</td>
+          <td>${escapeHtml(row.itemName)}</td>
+          <td class="num">${formatNumber(row.preVat)}</td>
+          <td class="num">${formatNumber(row.vat)}</td>
+          <td class="num">${formatNumber(row.wht)}</td>
+          <td class="num">${formatNumber(row.total)}</td>
+        </tr>
+      `).join('');
+      els.rowsPreviewWrap.classList.toggle('hidden', !rows.length);
+    }
+
+    function updateSummary(rows, grouped = []) {
+      const preVat = rows.reduce((s, r) => s + Number(r.preVat || 0), 0);
+      const grand = rows.reduce((s, r) => s + Number(r.total || 0), 0);
+      els.sumRows.textContent = formatNumber(rows.length).replace('.00','');
+      els.sumInvoices.textContent = formatNumber(grouped.length).replace('.00','');
+      els.sumPreVat.textContent = formatNumber(preVat);
+      els.sumGrand.textContent = formatNumber(grand);
+    }
+
+    function groupInvoices(rows) {
+      const groups = new Map();
+      rows.forEach(row => {
+        if (!groups.has(row.inv)) {
+          groups.set(row.inv, {
+            inv: row.inv,
+            saleDate: row.saleDate,
+            customerName: row.customerName,
+            customerAddressPhone: row.customerAddressPhone,
+            customerTaxId: row.customerTaxId,
+            items: [],
+            subtotal: 0,
+            vatTotal: 0,
+            grossTotal: 0,
+            whtTotal: 0,
+            grandTotal: 0
+          });
+        }
+        const doc = groups.get(row.inv);
+        doc.items.push(row);
+        doc.subtotal += Number(row.preVat || 0);
+        doc.vatTotal += Number(row.vat || 0);
+        doc.grossTotal += Number(row.preVat || 0) + Number(row.vat || 0);
+        doc.whtTotal += Number(row.wht || 0);
+        doc.grandTotal += Number(row.total || 0);
+      });
+      return Array.from(groups.values());
+    }
+
+
+    function getDocumentModeMeta() {
+      if (currentDocumentMode === 'quote') {
+        return {
+          title: 'ใบเสนอราคา / Quotation',
+          statusLabel: 'สถานะ',
+          statusValue: 'เสนอราคา',
+          customerSectionTitle: 'ข้อมูลลูกค้า',
+          successText: 'ใบเสนอราคา',
+          printTitle: 'Quotation Print'
+        };
+      }
+      if (currentDocumentMode === 'billing') {
+        return {
+          title: 'ใบวางบิล / Billing Note',
+          statusLabel: 'สถานะ',
+          statusValue: 'วางบิล',
+          customerSectionTitle: 'ข้อมูลลูกค้า',
+          successText: 'ใบวางบิล',
+          printTitle: 'Billing Note Print'
+        };
+      }
+      return {
+        title: 'ใบกำกับภาษี / Tax Invoice',
+        statusLabel: 'สถานะ',
+        statusValue: 'ต้นฉบับ',
+        customerSectionTitle: 'ข้อมูลลูกค้า',
+        successText: 'ใบกำกับภาษี',
+        printTitle: 'Tax Invoice Print'
+      };
+    }
+
+    function updateModeUi() {
+      const isQuote = currentDocumentMode === 'quote';
+      const isBilling = currentDocumentMode === 'billing';
+      els.invoiceModeBtn.classList.toggle('active', !isQuote && !isBilling);
+      els.quoteModeBtn.classList.toggle('active', isQuote);
+      els.billingModeBtn.classList.toggle('active', isBilling);
+      els.modeCaption.textContent = isQuote
+        ? 'กำลังใช้งานโหมดใบเสนอราคา การสร้างพรีวิวและ PDF จะออกเป็นใบเสนอราคา โดยไม่กระทบโหมดใบกำกับภาษี'
+        : isBilling
+          ? 'กำลังใช้งานโหมดใบวางบิล การสร้างพรีวิวและ PDF จะออกเป็นใบวางบิล โดยไม่กระทบโหมดอื่น'
+          : 'กำลังใช้งานโหมดใบกำกับภาษี การสร้างพรีวิวและ PDF จะออกเป็นใบกำกับภาษี';
+      syncSingleFormForMode();
+    }
+
+
+    function syncSingleFormForMode() {
+      const setLabel = (forId, labelText) => {
+        const lab = document.querySelector(`label[for="${forId}"]`);
+        if (lab) lab.textContent = labelText;
+      };
+
+      setLabel('singleInv', 'เลขที่ INV');
+      setLabel('singleSaleDate', 'วันที่ขาย');
+      setLabel('singleCustomerName', 'ชื่อลูกค้า');
+      setLabel('singleCustomerTaxId', 'เลขผู้เสียภาษีลูกค้า');
+      setLabel('singleCustomerAddressPhone', 'ที่อยู่ / เบอร์โทรศัพท์');
+      setLabel('singleItemName', 'ชื่อสินค้า / รายการ');
+      setLabel('singleGrossTotal', 'ยอดรวม');
+      setLabel('singleWht', 'WHT');
+      setLabel('singleTotal', 'Total');
+      setLabel('singlePreVat', 'ราคาก่อน VAT');
+      setLabel('singleVat', 'VAT');
+
+      const tgField = els.singleWhtNo ? els.singleWhtNo.closest('.field') : null;
+      const preVatField = els.singlePreVat ? els.singlePreVat.closest('.field') : null;
+      const vatField = els.singleVat ? els.singleVat.closest('.field') : null;
+
+      if (tgField) tgField.style.display = '';
+      if (preVatField) preVatField.style.display = '';
+      if (vatField) vatField.style.display = '';
+
+      els.singleInv.placeholder = 'เช่น ODR00035447';
+      els.singleSaleDate.placeholder = 'เช่น 21/03/2026';
+      els.singleCustomerName.placeholder = 'ชื่อลูกค้า / บริษัท';
+      els.singleCustomerTaxId.placeholder = 'ถ้าไม่มีให้เว้นว่างได้';
+      els.singleCustomerAddressPhone.placeholder = 'กรอกที่อยู่ลูกค้า และเบอร์โทรศัพท์';
+      els.singleItemName.placeholder = 'เช่น คอนเทนต์สำหรับธุรกิจ (Mini Package)';
+      els.singleGrossTotal.placeholder = 'กรอกราคารวม VAT เช่น 4490.00';
+
+      if (els.pasteSectionTitle) {
+        els.pasteSectionTitle.textContent = 'หรือวางข้อมูลรายการเอง';
+      }
+      if (els.pasteHelperText) {
+        els.pasteHelperText.innerHTML = 'รองรับการวางข้อมูลแบบยืดหยุ่น ระบบจะพยายามคัดคอลัมน์ว่างและข้อมูลที่ไม่เกี่ยวข้องออกให้อัตโนมัติ<br>ให้นำข้อมูลตามลำดับฟอร์มนี้มาใช้ตรง ๆ และคัดออกเฉพาะช่องว่าง: เลขที่ INV | วันที่ขาย | ชื่อลูกค้า | ที่อยู่ | เบอร์โทรศัพท์ | เลขผู้เสียภาษี | ชื่อสินค้า | ราคารวม VAT | ราคาก่อน VAT | VAT | WHT | Total';
+      }
+    }
+
+    function buildInvoiceHtml(doc, index, totalDocs) {
+      const companyName = escapeHtml(els.companyName.value || 'ชื่อบริษัทของคุณ');
+      const companyTaxId = escapeHtml(els.companyTaxId.value || '-');
+      const companyAddress = escapeHtml(els.companyAddress.value || '-');
+      const companyPhone = escapeHtml(els.companyPhone.value || '-');
+      const companyEmail = escapeHtml(els.companyEmail.value || '-');
+      const companyTaxBranch = 'สำนักงานใหญ่';
+      const customerName = escapeHtml(doc.customerName || '-');
+      const customerAddressPhone = escapeHtml(doc.customerAddressPhone || '-');
+      const customerTaxId = escapeHtml(doc.customerTaxId || '-');
+      const saleDate = escapeHtml(doc.saleDate || '-');
+      const inv = escapeHtml(doc.inv || '-');
+      const modeMeta = getDocumentModeMeta();
+      const isQuote = currentDocumentMode === 'quote';
+
+      const itemRows = doc.items.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${escapeHtml(item.itemName || '-')}</td>
+          <td class="num">${formatNumber(item.preVat)}</td>
+          <td class="num">${formatNumber(item.vat)}</td>
+          <td class="num">${formatNumber(item.wht)}</td>
+          <td class="num">${formatNumber(item.total)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <article class="invoice-page${isQuote ? " has-quote-terms" : ""}">
+          <div class="invoice-header">
+            <div>
+              <div class="brand-block">
+                <div class="brand-logo-box">
+                  ${logoDataUrl ? `<img src="${logoDataUrl}" alt="logo">` : `<div class="brand-logo-placeholder">โลโก้บริษัท</div>`}
+                </div>
+                <div class="company-details">
+                  <div class="company-name">${companyName}</div>
+                  <div class="company-meta"><span class="meta-label">เลขประจำตัวผู้เสียภาษี:</span>
+${companyTaxId} (${companyTaxBranch})
+<span class="meta-label">ที่อยู่:</span> ${companyAddress}
+<span class="meta-label">โทร:</span> ${companyPhone}
+<span class="meta-label">อีเมล:</span> ${companyEmail}</div>
+                </div>
+              </div>
+            </div>
+            <div class="document-box">
+              <div class="document-title">${modeMeta.title}</div>
+              <div class="mini-grid">
+                ${isQuote ? '' : `<div><span class="label">เลขที่เอกสาร</span><div class="value">${inv}</div></div>`}
+                <div><span class="label">วันที่ขาย</span><div class="value">${saleDate}</div></div>
+                <div><span class="label">${modeMeta.statusLabel}</span><div class="value">${modeMeta.statusValue}</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title">${modeMeta.customerSectionTitle}</div>
+          <div class="document-box customer-meta">
+            ชื่อลูกค้า: ${customerName}
+ที่อยู่ / เบอร์โทรศัพท์: ${customerAddressPhone}
+เลขประจำตัวผู้เสียภาษี: ${customerTaxId}
+          </div>
+
+          <div class="section-title">รายละเอียดสินค้า / บริการ</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:52px;">ลำดับ</th>
+                <th>ชื่อสินค้า / รายการ</th>
+                <th class="num" style="width:120px;">ราคาก่อน VAT</th>
+                <th class="num" style="width:90px;">VAT</th>
+                <th class="num" style="width:90px;">WHT</th>
+                <th class="num" style="width:120px;">Total</th>
+              </tr>
+            </thead>
+            <tbody>${itemRows}</tbody>
+          </table>
+
+          <div class="totals">
+            <div class="total-row"><div>รวมราคาก่อน VAT</div><div class="value">${formatNumber(doc.subtotal)}</div></div>
+            <div class="total-row"><div>ภาษีมูลค่าเพิ่ม VAT</div><div class="value">${formatNumber(doc.vatTotal)}</div></div>
+            <div class="total-row"><div>ยอดรวม</div><div class="value">${formatNumber(doc.grossTotal)}</div></div>
+            <div class="total-row"><div>หัก ณ ที่จ่าย WHT</div><div class="value">${formatNumber(doc.whtTotal)}</div></div>
+            <div class="total-row"><div><strong>ยอดรวมสุทธิ</strong></div><div class="value"><strong>${formatNumber(doc.grandTotal)}</strong></div></div>
+          </div>
+
+          <div class="footer-note">
+            <div class="signature">
+              <div class="signature-line">ผู้มีอำนาจลงนาม</div>
+            </div>
+          </div>
+
+          ${isQuote ? `
+          <div class="quote-terms">
+            <div class="t">ช่องทางการชำระเงิน</div>
+            <div class="b">ชื่อบัญชี : บริษัท เศรษฐ์ศิริ เมเนจเม้นท์ จำกัด<br>ธนาคาร : กสิกรไทย<br>เลขที่บัญชี : 105-3-86568-9</div>
+            <div class="t">หมายเหตุ / เงื่อนไขการดำเนินงาน</div>
+            <ul>
+              <li>ก่อนเริ่มงาน จะมีการพูดคุยและสรุปรายละเอียดบรีฟงานร่วมกันให้ชัดเจน</li>
+              <li>ลูกค้าจะต้องแจ้งรูปแบบธุรกิจ กลุ่มเป้าหมาย และแนวทางสไตล์คอนเทนต์ที่ต้องการ</li>
+              <li>เมื่อมีการคอนเฟิร์มแนวทางและรูปแบบงานเรียบร้อยแล้ว จึงดำเนินการชำระเงินค่าแพ็คเกจเต็มจำนวน</li>
+              <li>บริษัทจะเริ่มดำเนินงานหลังได้รับชำระเงินเรียบร้อย</li>
+              <li>ไฟล์งานจะทยอยจัดส่งผ่าน Google drive ตามแผนที่กำหนด</li>
+              <li>หลังเริ่มดำเนินงานแล้ว บริษัทขอสงวนสิทธิ์ไม่สามารถคืนเงินได้</li>
+            </ul>
+          </div>
+          ` : ``}
+        </article>
+      `;
+    }
+
+    function buildDocumentsFromRows(rows) {
+      const grouped = groupInvoices(rows);
+      const modeMeta = getDocumentModeMeta();
+      buildRowsPreview(rows);
+      updateSummary(rows, grouped);
+      els.previewList.innerHTML = grouped.map((doc, index) => buildInvoiceHtml(doc, index, grouped.length)).join('');
+      els.invoiceCounter.textContent = `พรีวิวแล้ว ${grouped.length} ใบ จากข้อมูล ${rows.length} รายการ`;
+      showStatus(`สำเร็จ: ตรวจข้อมูลแล้ว และสร้างพรีวิว${modeMeta.successText} ${grouped.length} ใบ`, 'success');
+    }
+
+    function parseAttachedExcelRows(workbook) {
+      const firstSheetName = workbook.SheetNames[0];
+      const sheet = workbook.Sheets[firstSheetName];
+      const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+      if (!json.length) throw new Error('ไฟล์ Excel ไม่มีข้อมูล');
+
+      const firstRow = json[0];
+      const rawKeys = Object.keys(firstRow);
+      const normalizedMap = new Map(rawKeys.map(k => [normalizeHeader(k), k]));
+
+      const pick = (...names) => {
+        for (const name of names) {
+          const key = normalizedMap.get(normalizeHeader(name));
+          if (key) return key;
+        }
+        return null;
+      };
+
+      const newShapeRequired = [
+        pick('เลขที่ INV', 'INV'),
+        pick('วันที่ขาย'),
+        pick('ชื่อลูกค้า', 'Cop name', 'Facebook User'),
+        pick('ที่อยู่', 'Address'),
+        pick('เบอร์โทรศัพท์', 'Tel'),
+        pick('ชื่อสินค้า', 'Package')
+      ];
+
+      if (newShapeRequired.some(v => !v)) {
+        throw new Error('รูปแบบไฟล์ Excel ไม่ตรงกับฟอร์มที่ระบบรองรับในตอนนี้');
+      }
+
+      const invKey = pick('เลขที่ INV', 'INV');
+      const saleDateKey = pick('วันที่ขาย');
+      const customerNameKey = pick('ชื่อลูกค้า', 'Cop name', 'Facebook User');
+      const addressKey = pick('ที่อยู่', 'Address');
+      const telKey = pick('เบอร์โทรศัพท์', 'Tel');
+      const taxIdKey = pick('เลขผู้เสียภาษี');
+      const itemKey = pick('ชื่อสินค้า', 'Package');
+      const grossKey = pick('ราคารวม VAT', 'Price');
+      const preVatKey = pick('ราคาก่อน VAT', 'ราคาก่อนVat', 'คอลัมน์3');
+      const vatKey = pick('VAT', 'Vat');
+      const whtKey = pick('WHT');
+      const totalKey = pick('Total');
+
+      const rows = json.map(r => {
+        const gross = grossKey ? parseNumber(r[grossKey]) : 0;
+        let preVat = preVatKey ? parseNumber(r[preVatKey]) : 0;
+        let vat = vatKey ? parseNumber(r[vatKey]) : 0;
+        const wht = whtKey ? parseNumber(r[whtKey]) : 0;
+        let total = totalKey ? parseNumber(r[totalKey]) : 0;
+
+        if ((!preVat || !vat) && gross > 0) {
+          preVat = gross / 1.07;
+          vat = gross - preVat;
+        }
+        if (!total && (gross > 0 || preVat > 0 || vat > 0)) {
+          total = (gross || (preVat + vat)) - wht;
+        }
+
+        return {
+          inv: String(r[invKey] || '').trim(),
+          saleDate: formatThaiDate(r[saleDateKey]),
+          customerName: String(r[customerNameKey] || '').trim(),
+          customerAddressPhone: joinAddressPhone(addressKey ? r[addressKey] : '', telKey ? r[telKey] : ''),
+          customerTaxId: taxIdKey ? String(r[taxIdKey] || '').trim() : '',
+          itemName: String(r[itemKey] || '').trim(),
+          gross,
+          preVat,
+          vat,
+          wht,
+          total
+        };
+      }).filter(row => Object.values(row).some(v => String(v ?? '').trim() !== ''));
+
+      validateRows(rows);
+      return rows;
+    }
+
+    function renderDocuments() {
+      clearStatus();
+      saveStorage();
+
+      const companyName = els.companyName.value.trim();
+      const companyAddress = els.companyAddress.value.trim();
+      if (!companyName || !companyAddress) {
+        showStatus('กรุณากรอกชื่อบริษัทและที่อยู่ผู้ออกเอกสารก่อนสร้างเอกสาร');
+        return;
+      }
+
+      try {
+        let rows = importedRows.length ? importedRows : parsePastedRows(els.pasteData.value.trim());
+        buildDocumentsFromRows(rows);
+      } catch (err) {
+        els.previewList.innerHTML = `
+          <div class="empty-state">
+            <div class="bubble">
+              <h2 style="margin-top:0; color:#991b1b;">ตรวจข้อมูลไม่ผ่าน</h2>
+              <p>${escapeHtml(err.message)}</p>
+            </div>
+          </div>
+        `;
+        els.invoiceCounter.textContent = 'ยังไม่สามารถสร้างเอกสารได้';
+        updateSummary([], []);
+        buildRowsPreview([]);
+        showStatus(err.message);
+      }
+    }
+
+    els.logoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        logoDataUrl = reader.result;
+        renderLogoPreview();
+        saveStorage();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    els.excelInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        showStatus('ไม่สามารถอ่านไฟล์ Excel ได้ เพราะโหลดไลบรารีไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดไฟล์เว็บใหม่อีกครั้ง', 'warning');
+        return;
+      }
+
+      try {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+        importedRows = parseAttachedExcelRows(workbook);
+        els.pasteData.value = importedRows.map(row => {
+          const addrText = row.customerAddressPhone || '';
+          let addrOnly = addrText;
+          let telOnly = '';
+          const telMatch = addrText.match(/^(.*?)(?:\s*โทร\s*|\s+Tel\s*:?\s*)([0-9\-\+\s]+)$/i);
+          if (telMatch) {
+            addrOnly = telMatch[1].trim();
+            telOnly = telMatch[2].trim();
+          }
+          const grossVal = Number(row.preVat || 0) + Number(row.vat || 0);
+          return [
+            row.inv, row.saleDate, row.customerName, addrOnly, telOnly, row.customerTaxId,
+            row.itemName, grossVal.toFixed(2), Number(row.preVat || 0).toFixed(2), Number(row.vat || 0).toFixed(2), Number(row.wht || 0).toFixed(2), Number(row.total || 0).toFixed(2)
+          ].join('\t');
+        }).join('\n');
+
+        buildRowsPreview(importedRows);
+        updateSummary(importedRows, groupInvoices(importedRows));
+        els.invoiceCounter.textContent = `โหลดไฟล์ Excel แล้ว ${importedRows.length} รายการ พร้อมสร้างพรีวิว`;
+        showStatus(`นำเข้าไฟล์ Excel สำเร็จ ${importedRows.length} รายการ กด "ตรวจข้อมูลและสร้างพรีวิว" เพื่อสร้างเอกสาร`, 'success');
+        saveStorage();
+      } catch (err) {
+        importedRows = [];
+        buildRowsPreview([]);
+        updateSummary([], []);
+        showStatus(err.message || 'ไม่สามารถอ่านไฟล์ Excel ได้');
+      }
+    });
+
+    ['singlePreVat', 'singleVat'].forEach(key => {
+      els[key].addEventListener('input', autofillSingleTotal);
+    });
+    els.singleWht.addEventListener('input', () => {
+      if (!hasSingleWht()) autofillSingleTotal();
+    });
+    [els.singleWhtNo, els.singleWhtYes].forEach(el => el.addEventListener('change', syncSingleWhtMode));
+    els.singleGrossTotal.addEventListener('input', autofillFromSingleGross);
+
+    els.invoiceModeBtn.addEventListener('click', () => {
+      currentDocumentMode = 'invoice';
+      updateModeUi();
+      saveStorage();
+    });
+
+    els.quoteModeBtn.addEventListener('click', () => {
+      currentDocumentMode = 'quote';
+      updateModeUi();
+      saveStorage();
+    });
+
+    els.billingModeBtn.addEventListener('click', () => {
+      currentDocumentMode = 'billing';
+      updateModeUi();
+      saveStorage();
+    });
+
+    els.fillSingleBtn.addEventListener('click', () => {
+      try {
+        const row = buildSingleRowFromForm();
+        importedRows = [];
+        els.excelInput.value = '';
+        const addrText = row.customerAddressPhone || '';
+        let addrOnly = addrText;
+        let telOnly = '';
+        const telMatch = addrText.match(/^(.*?)(?:\s*โทร\s*|\s+Tel\s*:?\s*)([0-9\-\+\s]+)$/i);
+        if (telMatch) {
+          addrOnly = telMatch[1].trim();
+          telOnly = telMatch[2].trim();
+        }
+        const grossVal = Number(row.preVat || 0) + Number(row.vat || 0);
+        els.pasteData.value = [
+          row.inv, row.saleDate, row.customerName, addrOnly, telOnly, row.customerTaxId,
+          row.itemName, grossVal.toFixed(2), row.preVat.toFixed(2), row.vat.toFixed(2), row.wht.toFixed(2), row.total.toFixed(2)
+        ].join('\t');
+        saveStorage();
+        renderDocuments();
+        showStatus(`สร้างข้อมูล${getDocumentModeMeta().successText}แบบทีละใบเรียบร้อยแล้ว`, 'success');
+      } catch (err) {
+        showStatus(err.message || 'กรุณากรอกข้อมูลลูกค้าให้ครบก่อน');
+      }
+    });
+
+    [els.companyName, els.companyTaxId, els.companyAddress, els.companyPhone, els.companyEmail, els.pasteData].forEach(el => {
+      el.addEventListener('input', () => {
+        if (el === els.pasteData) importedRows = [];
+        saveStorage();
+      });
+    });
+
+    els.generateBtn.addEventListener('click', renderDocuments);
+
+    els.sampleBtn.addEventListener('click', () => {
+      els.pasteData.value = sampleRows;
+      importedRows = [];
+      saveStorage();
+      renderDocuments();
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      els.pasteData.value = '';
+      els.excelInput.value = '';
+      ['singleInv','singleSaleDate','singleCustomerName','singleCustomerAddressPhone','singleCustomerTaxId','singleItemName','singleGrossTotal','singlePreVat','singleVat','singleWht','singleTotal'].forEach(key => els[key].value = '');
+      els.singleWhtNo.checked = true;
+      importedRows = [];
+      els.previewList.innerHTML = `
+        <div class="empty-state">
+          <div class="bubble">
+            <h2 style="margin-top:0; color:#111827;">ล้างข้อมูลแล้ว</h2>
+            <p>อัปโหลดไฟล์ใหม่ หรือวางข้อมูลใหม่ได้ทันที</p>
+          </div>
+        </div>
+      `;
+      els.invoiceCounter.textContent = 'ยังไม่มีข้อมูล';
+      buildRowsPreview([]);
+      updateSummary([], []);
+      clearStatus();
+      saveStorage();
+    });
+
+    els.pdfBtn.addEventListener('click', () => {
+      const hasInvoice = document.querySelector('.invoice-page');
+      if (!hasInvoice) {
+        showStatus(`ยังไม่มีเอกสารสำหรับดาวน์โหลด กรุณาสร้างพรีวิว${getDocumentModeMeta().successText}ก่อน`);
+        return;
+      }
+
+      const printWindow = window.open('', '_blank', 'width=1100,height=900');
+      if (!printWindow) {
+        showStatus('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ กรุณาอนุญาต pop-up แล้วลองอีกครั้ง');
+        return;
+      }
+
+      const printableHtml = els.previewList.innerHTML;
+      const modeMeta = getDocumentModeMeta();
+
+      printWindow.document.open();
+      printWindow.document.write(`<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${modeMeta.printTitle}</title>
+  <style>
+    * { box-sizing: border-box; }
+    @page { size: A4 portrait; margin: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body { overflow: visible; }
+    .print-root {
+      width: 210mm;
+      margin: 0 auto;
+      background: #fff;
+    }
+    #previewList {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .empty-state { display:none !important; }
+
+    .invoice-page {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 10mm 10mm 16mm;
+      background: linear-gradient(180deg, #ffffff, #fbfbfd);
+      color: #111827;
+      position: relative;
+      overflow: hidden;
+      border-radius: 0;
+      box-shadow: none;
+      page-break-after: always;
+      break-after: page;
+    }
+    .invoice-page:last-child { page-break-after: auto; break-after: auto; }
+    .invoice-page::before {
+      content:"";
+      position:absolute;
+      inset:0 0 auto 0;
+      height:5px;
+      background:linear-gradient(90deg, #111827, #4b5563, #9ca3af);
+      opacity:.08;
+    }
+
+    .invoice-header {
+      display:grid;
+      grid-template-columns:minmax(0, 1fr) 300px;
+      gap:22px;
+      align-items:start;
+      padding-bottom:14px;
+      border-bottom:1px solid #e5e7eb;
+    }
+    .brand-block { display:flex; gap:14px; align-items:flex-start; min-width:0; }
+    .brand-logo-box {
+      width:98px; height:98px; border-radius:20px; border:1px solid #e5e7eb; display:flex; align-items:center; justify-content:center;
+      background:#fafafa; overflow:hidden; flex-shrink:0;
+    }
+    .brand-logo-box img { max-width:88%; max-height:88%; object-fit:contain; }
+    .brand-logo-placeholder { color:#9ca3af; font-size:12px; text-align:center; padding:6px; }
+    .company-details { min-width:0; flex:1; }
+    .company-name { font-size:13px; font-weight:700; letter-spacing:-0.01em; line-height:1.5; margin:2px 0 6px; white-space:normal; overflow:visible; text-overflow:clip; }
+    .company-meta, .customer-meta { font-size:13px; line-height:1.65; color:#374151; white-space:pre-line; }
+    .company-meta .meta-label { color:#6b7280; }
+    .document-box { border:1px solid #e5e7eb; border-radius:18px; padding:14px 16px; background:#fafafa; }
+    .document-title { margin:0 0 12px; font-size:17px; font-weight:700; letter-spacing:-.02em; line-height:1.2; }
+    .mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px; font-size:13px; align-items:start; }
+    .mini-grid .label { color:#6b7280; display:block; margin-bottom:4px; font-size:11px; }
+    .mini-grid .value { color:#111827; font-weight:600; word-break:break-word; font-size:13px; }
+    .section-title { margin:16px 0 8px; font-size:14px; font-weight:700; color:#111827; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    th, td { border-bottom:1px solid #e5e7eb; padding:10px 8px; text-align:left; vertical-align:top; }
+    th { background:#f9fafb; font-size:12px; color:#4b5563; font-weight:700; }
+    td.num, th.num { text-align:right; }
+    .totals {
+      margin-left:auto; margin-top:16px; width:min(380px,100%); border:1px solid #e5e7eb; border-radius:18px; overflow:hidden;
+    }
+    .total-row { display:grid; grid-template-columns:1fr auto; gap:12px; padding:10px 14px; border-bottom:1px solid #e5e7eb; font-size:13px; }
+    .total-row:last-child { border-bottom:none; }
+    .total-row .value { font-weight:700; }
+    .footer-note { margin-top:22px; padding-top:16px; border-top:1px solid #e5e7eb; display:flex; justify-content:flex-end; align-items:end; }
+    .invoice-page:not(.has-quote-terms) .footer-note { position:static; margin-top:22px; }
+    .invoice-page.has-quote-terms .footer-note { position:static; }
+    .signature { width:240px; text-align:center; font-size:13px; color:#374151; }
+    .signature-line { border-top:1px solid #9ca3af; margin-top:46px; padding-top:8px; text-align:center; color:#374151; font-size:13px; }
+    .quote-terms { margin-top:22px; font-size:12px; line-height:1.7; color:#374151; }
+    .quote-terms .t { font-weight:700; color:#111827; margin:0 0 6px; }
+    .quote-terms .b { margin-bottom:12px; }
+    .quote-terms ul { margin:8px 0 0 18px; padding:0; }
+
+    @media print {
+      html, body { width:210mm; min-height:297mm; background:#fff !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-root">
+    <div id="previewList">${printableHtml}</div>
+  </div>
+  <script>
+    window.onload = () => {
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    };
+    window.onafterprint = () => window.close();
+  <\/script>
+</body>
+</html>`);
+      printWindow.document.close();
+
+      const triggerPrint = () => {
+        printWindow.focus();
+        printWindow.print();
+      };
+
+      setTimeout(triggerPrint, 500);
+    });
+
+    applyLockedIssuer();
+    readStorage();
+    updateModeUi();
+    renderLogoPreview();
+    syncSingleWhtMode();
+  </script>
+</body>
+</html>
